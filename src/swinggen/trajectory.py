@@ -36,7 +36,7 @@ class PushMotion(Motion):
         t = t % 1.0
         return [spline(t) for spline in self.splines_move]
 class SwingMotion(Motion):
-    def __init__(self, points, velocity) -> None:
+    def __init__(self, points, velocity, t=1.0) -> None:
         points = np.asarray(points)
 
         v_move = np.asarray(velocity, dtype=float)
@@ -51,14 +51,14 @@ class SwingMotion(Motion):
                 {"t": 0.0, "pos": points[0][2], "vel": v_move[2]},
             ],
             [  # mid swing at t = 0.25 
-                {"t": 0.5, "pos": points[1][0], "vel": v_mid[0]},
-                {"t": 0.5, "pos": points[1][1], "vel": v_mid[1]},
-                {"t": 0.5, "pos": points[1][2], "vel": v_mid[2]},
+                {"t": t/2, "pos": points[1][0], "vel": v_mid[0]},
+                {"t": t/2, "pos": points[1][1], "vel": v_mid[1]},
+                {"t": t/2, "pos": points[1][2], "vel": v_mid[2]},
             ],
             [  # end of swing at t = 0.5
-                {"t": 1.0, "pos": points[2][0], "vel": v_move[0]},
-                {"t": 1.0, "pos": points[2][1], "vel": v_move[1]},
-                {"t": 1.0, "pos": points[2][2], "vel": v_move[2]},
+                {"t": t, "pos": points[2][0], "vel": v_move[0]},
+                {"t": t, "pos": points[2][1], "vel": v_move[1]},
+                {"t": t, "pos": points[2][2], "vel": v_move[2]},
             ],
         ]
         self.splines_swing = gen_xyz(pos_swing, gen_poly_auto)

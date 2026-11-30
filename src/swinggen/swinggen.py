@@ -60,7 +60,7 @@ class AdjusterGui:
     """
     GUI class to experiment with different parameters of the trajectory points.
     """
-
+    import matplotlib.pyplot as plt
 
     def __init__(self, point_param_lists: list = None):
         # Main Window configuration
@@ -96,8 +96,8 @@ class AdjusterGui:
 
         self.generator_func = gen_spline  # gen_poly_5
 
-        plt.ion()
-        self.fig, self.axs = plt.subplots(1, 3)
+        AdjusterGui.plt.ion()
+        self.fig, self.axs = AdjusterGui.plt.subplots(1, 3)
         self.plot()
         # plot_splines(self.points, gen_splines_xy(self.points, spline_generator=self.generator_func),
         #              pyplot_axs=self.axs,
@@ -665,7 +665,7 @@ def plot_from_plot_data(plot_data: list, point_parameter_lists: list, pyplot_axs
     """
 
     if pyplot_axs is None:  # or pyplot_axs.shape != (1, 3):
-        fig, axs = plt.subplots(1, 3)
+        fig, axs = AdjusterGui.plt.subplots(1, 3)
     else:
         axs = pyplot_axs
 
