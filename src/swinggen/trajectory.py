@@ -37,7 +37,10 @@ class PushMotion(Motion):
         return [spline(t) for spline in self.splines_move]
 
 class TouchDownMotion(Motion):
-    def __init__(self, start_pos, start_vel, end_pos, end_vel, t=0.15) -> None:
+    def __init__(self, start_pos, start_vel, end_pos, end_vel, t=0.15, t_start=0.0) -> None:
+        self.t_start = t_start
+        self.t_end = t_start + t
+        self.duration = t
         start_pos = np.asarray(start_pos, dtype=float)
         end_pos = np.asarray(end_pos, dtype=float)
         v_start = np.asarray(start_vel, dtype=float)
@@ -46,21 +49,20 @@ class TouchDownMotion(Motion):
 
         pos_touch_down = [
             [  # at t = 0: current swing state
-                {"t": 0.0, "pos": start_pos[0], "vel": v_start[0]},
-                {"t": 0.0, "pos": start_pos[1], "vel": v_start[1]},
-                {"t": 0.0, "pos": start_pos[2], "vel": v_start[2]},
+                {"t": t_start, "pos": start_pos[0], "vel": v_start[0]},
+                {"t": t_start, "pos": start_pos[1], "vel": v_start[1]},
+                {"t": t_start, "pos": start_pos[2], "vel": v_start[2]},
             ],
             [  # at t = T: on the ground, moving with the stance
-                {"t": t, "pos": end_pos[0], "vel": v_end[0]},
-                {"t": t, "pos": end_pos[1], "vel": v_end[1]},
-                {"t": t, "pos": end_pos[2], "vel": v_end[2]},
+                {"t": t_start + t, "pos": end_pos[0], "vel": v_end[0]},
+                {"t": t_start + t, "pos": end_pos[1], "vel": v_end[1]},
+                {"t": t_start + t, "pos": end_pos[2], "vel": v_end[2]},
             ],
         ]
         self.splines_touch_down = gen_xyz(pos_touch_down, gen_poly_auto)
 
     def __call__(self, t):
-        # clamp instead of wrapping (t % 1.0 would break for any duration != 1)
-        t = min(max(t, 0.0), self.duration)
+        t = min(max(t, self.t_start), self.t_end)
         return np.array([spline(t) for spline in self.splines_touch_down])
     
 class SwingMotion(Motion):
