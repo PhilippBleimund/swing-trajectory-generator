@@ -35,14 +35,57 @@ class PushMotion(Motion):
     def __call__(self, t):
         t = t % 1.0
         return [spline(t) for spline in self.splines_move]
+
+class TouchDownMotion(Motion):
+    def __init__(self, start_pos, start_vel, end_pos, end_vel, t=0.15) -> None:
+        start_pos = np.asarray(start_pos, dtype=float)
+        end_pos = np.asarray(end_pos, dtype=float)
+        v_start = np.asarray(start_vel, dtype=float)
+        v_end = np.asarray(end_vel, dtype=float)
+        self.duration = t
+
+        pos_touch_down = [
+            [  # at t = 0: current swing state
+                {"t": 0.0, "pos": start_pos[0], "vel": v_start[0]},
+                {"t": 0.0, "pos": start_pos[1], "vel": v_start[1]},
+                {"t": 0.0, "pos": start_pos[2], "vel": v_start[2]},
+            ],
+            [  # at t = T: on the ground, moving with the stance
+                {"t": t, "pos": end_pos[0], "vel": v_end[0]},
+                {"t": t, "pos": end_pos[1], "vel": v_end[1]},
+                {"t": t, "pos": end_pos[2], "vel": v_end[2]},
+            ],
+        ]
+        self.splines_touch_down = gen_xyz(pos_touch_down, gen_poly_auto)
+
+    def __call__(self, t):
+        # clamp instead of wrapping (t % 1.0 would break for any duration != 1)
+        t = min(max(t, 0.0), self.duration)
+        return np.array([spline(t) for spline in self.splines_touch_down])
+    
 class SwingMotion(Motion):
-    def __init__(self, points, velocity, t=1.0) -> None:
+    def __init__(self, points, velocity, t=1.0, max_overshoot=0.05) -> None:
         points = np.asarray(points)
 
         v_move = np.asarray(velocity, dtype=float)
 
         v_mid = 1.5 * (points[2] - points[0]) - 0.5 * v_move
         v_mid[2] = 0.0
+
+        # --- start acceleration: brake against the direction of travel ---
+        a_start = np.zeros(3)
+        speed_xy = np.linalg.norm(v_move[:2])
+        if speed_xy > 1e-9:
+            u = v_move[:2] / speed_xy
+            # stopping distance s = v^2 / (2a)  ->  a = v^2 / (2 s)
+            a_start[:2] = -u * speed_xy**2 / (2.0 * max_overshoot)
+
+        # --- mid acceleration: only shape the lift (z), keep xy neutral ---
+        h = points[1][2] - 0.5 * (points[0][2] + points[2][2])   # apex above chord
+        a_mid = np.array([0.0, 0.0, -8.0 * h])                   # parabola: z'' = -8h
+
+        # --- end acceleration: zero, so it hands over smoothly to stance ---
+        a_end = np.zeros(3)
 
         pos_swing = [
             [  # at t = 0
